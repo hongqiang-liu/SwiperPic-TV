@@ -21,6 +21,7 @@ captures/
 *.hprof
 *.jks
 *.keystore
+keystore.properties
 
 # Windows native build output
 out/

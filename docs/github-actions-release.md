@@ -52,6 +52,25 @@ $keystoreBytes = [IO.File]::ReadAllBytes((Resolve-Path .\swiperapp-release.jks))
 
 发布工作流缺少任意一项都会立即失败，不会生成使用其他证书的安装包。工作流把 JKS 恢复到 runner 临时目录，两套 Gradle 工程通过 `SWIPERAPP_ANDROID_*` 环境变量读取同一签名配置。
 
+### 本地使用 keystore.properties
+
+两套 Gradle 工程也支持本地 `keystore.properties`（环境变量优先）。推荐把该文件放在仓库之外的签名目录，并通过 `SWIPERAPP_ANDROID_KEYSTORE_PROPERTIES` 指定路径，避免密钥进入 Git 仓库：
+
+```properties
+storeFile=swiperapp-release.jks
+storePassword=你的密钥库密码
+keyAlias=swiperapp
+keyPassword=你的 key 密码
+```
+
+`storeFile` 为相对路径时，相对于 `keystore.properties` 所在目录解析。构建前在 PowerShell 设置：
+
+```powershell
+$env:SWIPERAPP_ANDROID_KEYSTORE_PROPERTIES = 'D:\secure\swiperapp-signing\keystore.properties'
+```
+
+未设置该变量时，工程也会读取 `apps/controller/android/keystore.properties` 或 `apps/tv-android/keystore.properties`（已在 `.gitignore` 中忽略）。不要提交 `keystore.properties` 或其中的密码。
+
 ## 已安装版本首次切换
 
 固定密钥只能保证从首次使用该密钥发布的版本开始连续覆盖升级。对于设备上已经安装的版本：

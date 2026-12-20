@@ -1,3 +1,6 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -5,10 +8,44 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val releaseKeystorePath = System.getenv("SWIPERAPP_ANDROID_KEYSTORE_PATH")
-val releaseStorePassword = System.getenv("SWIPERAPP_ANDROID_STORE_PASSWORD")
-val releaseKeyAlias = System.getenv("SWIPERAPP_ANDROID_KEY_ALIAS")
-val releaseKeyPassword = System.getenv("SWIPERAPP_ANDROID_KEY_PASSWORD")
+val signingPropertiesExplicitPath =
+    System.getenv("SWIPERAPP_ANDROID_KEYSTORE_PROPERTIES")?.trim().orEmpty()
+val signingPropertiesFile =
+    when {
+        signingPropertiesExplicitPath.isNotEmpty() ->
+            file(signingPropertiesExplicitPath).also { propertiesFile ->
+                if (!propertiesFile.isFile) {
+                    throw GradleException(
+                        "SWIPERAPP_ANDROID_KEYSTORE_PROPERTIES does not point to a file: " +
+                            signingPropertiesExplicitPath,
+                    )
+                }
+            }
+        else -> rootProject.file("keystore.properties").takeIf { it.isFile }
+    }
+val signingProperties =
+    Properties().apply {
+        signingPropertiesFile?.inputStream()?.use { load(it) }
+    }
+
+fun signingValue(environmentName: String, propertyName: String): String? =
+    System.getenv(environmentName)?.takeIf { it.isNotBlank() }
+        ?: signingProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
+
+val releaseKeystorePath =
+    signingValue("SWIPERAPP_ANDROID_KEYSTORE_PATH", "storeFile")?.let { rawPath ->
+        val path = File(rawPath)
+        if (path.isAbsolute) {
+            path.absolutePath
+        } else {
+            requireNotNull(signingPropertiesFile) {
+                "Relative storeFile requires a keystore.properties file"
+            }.parentFile.resolve(rawPath).absolutePath
+        }
+    }
+val releaseStorePassword = signingValue("SWIPERAPP_ANDROID_STORE_PASSWORD", "storePassword")
+val releaseKeyAlias = signingValue("SWIPERAPP_ANDROID_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = signingValue("SWIPERAPP_ANDROID_KEY_PASSWORD", "keyPassword")
 val releaseSigningValues =
     listOf(
         releaseKeystorePath,

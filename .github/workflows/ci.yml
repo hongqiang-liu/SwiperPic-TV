@@ -107,6 +107,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
+      - name: Install unzip for Flutter setup on Windows
+        shell: pwsh
+        run: |
+          choco install unzip --no-progress -y
+          unzip -v
+
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:

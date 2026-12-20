@@ -230,6 +230,12 @@ jobs:
         with:
           ref: ${{ env.RELEASE_TAG }}
 
+      - name: Install unzip for Flutter setup on Windows
+        shell: pwsh
+        run: |
+          choco install unzip --no-progress -y
+          unzip -v
+
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
@@ -239,10 +245,12 @@ jobs:
 
       - name: Build Windows controller
         working-directory: apps/controller
+        shell: pwsh
         run: |
           flutter config --enable-windows-desktop
           flutter pub get
-          flutter build windows --release --dart-define=SWIPERAPP_VERSION="${RELEASE_TAG#v}"
+          $version = $env:RELEASE_TAG -replace '^v', ''
+          flutter build windows --release --dart-define=SWIPERAPP_VERSION=$version
 
       - name: Create portable Windows archive
         shell: pwsh

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "playlistId": "playlist-fixture-invalid-transition",
+  "revision": 1,
+  "name": "Invalid transition",
+  "items": [
+    {
+      "itemId": "item-fixture-invalid-transition",
+      "assetId": "sha256-df2a4eae2fd972b6295b608dc3a7b4433b4c01aa23c55b4c245b5113af43c449",
+      "durationMs": 10000,
+      "fitMode": "FIT",
+      "transition": { "type": "SPIN", "durationMs": 600 }
+    }
+  ],
+  "playback": { "loop": true, "order": "SEQUENTIAL", "backgroundColor": "#000000" },
+  "audio": null
+}

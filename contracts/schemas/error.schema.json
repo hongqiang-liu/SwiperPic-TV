@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://swiperapp.local/contracts/schemas/error.schema.json",
+  "title": "ErrorResponse",
+  "type": "object",
+  "required": ["requestId", "error"],
+  "properties": {
+    "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "error": { "$ref": "#/$defs/errorBody" }
+  },
+  "$defs": {
+    "errorBody": {
+      "type": "object",
+      "required": ["code", "message", "retryable", "details"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "INVALID_REQUEST",
+            "UNSUPPORTED_CAPABILITY",
+            "AUTH_INVALID",
+            "REQUEST_REPLAYED",
+            "PAIRING_DISABLED",
+            "PAIRING_CODE_INVALID",
+            "PAIRING_CODE_EXPIRED",
+            "PAIRING_LOCKED",
+            "RESOURCE_NOT_FOUND",
+            "IDEMPOTENCY_CONFLICT",
+            "DEPLOYMENT_NOT_READY",
+            "DEPLOYMENT_ALREADY_COMMITTED",
+            "PLAYLIST_CHANGED",
+            "PAYLOAD_TOO_LARGE",
+            "ASSET_TOO_LARGE",
+            "ASSET_NOT_DECLARED",
+            "HASH_MISMATCH",
+            "IMAGE_DECODE_FAILED",
+            "INSUFFICIENT_STORAGE",
+            "DEVICE_BUSY",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "retryable": { "type": "boolean" },
+        "details": { "type": "object" }
+      }
+    }
+  }
+}

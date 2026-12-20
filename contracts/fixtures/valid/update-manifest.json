@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.1",
+  "tag": "v0.1.1",
+  "publishedAt": "2026-12-20T08:00:00Z",
+  "notes": "此版本修复已知问题并改进播放稳定性。",
+  "assets": {
+    "tvAndroid": {
+      "fileName": "SwiperApp-TV-Android-v0.1.1.apk",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sizeBytes": 1234567,
+      "versionCode": 2
+    },
+    "controllerAndroid": {
+      "fileName": "SwiperApp-Controller-Android-v0.1.1.apk",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "sizeBytes": 2345678,
+      "versionCode": 2
+    },
+    "controllerWindows": {
+      "fileName": "SwiperApp-Controller-Windows-v0.1.1.zip",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "sizeBytes": 3456789
+    }
+  }
+}

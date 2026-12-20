@@ -1,0 +1,21 @@
+{
+  "deviceId": "tv-f47ac10b",
+  "deviceName": "Fixture TV",
+  "appVersion": "1.0.0",
+  "androidApi": 19,
+  "screen": { "width": 1920, "height": 1080 },
+  "storage": { "availableBytes": 4294967296 },
+  "capabilities": {
+    "imageMimeTypes": ["image/jpeg", "image/png", "image/webp"],
+    "transitions": ["NONE", "FADE", "SLIDE_LEFT", "SLIDE_RIGHT", "KEN_BURNS"],
+    "maxItems": 200,
+    "maxAssetBytes": 31457280,
+    "audio": false
+  },
+  "currentPlaylist": {
+    "playlistId": "playlist-fixture-001",
+    "revision": 3,
+    "name": "Fixture Playlist"
+  },
+  "requestId": "req-fixture-device"
+}

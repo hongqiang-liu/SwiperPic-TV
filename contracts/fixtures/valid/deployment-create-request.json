@@ -1,0 +1,30 @@
+{
+  "clientDeploymentId": "client-deployment-fixture-001",
+  "playlist": {
+    "schemaVersion": 1,
+    "playlistId": "playlist-fixture-001",
+    "revision": 3,
+    "name": "Fixture Playlist",
+    "items": [
+      {
+        "itemId": "item-fixture-001",
+        "assetId": "sha256-df2a4eae2fd972b6295b608dc3a7b4433b4c01aa23c55b4c245b5113af43c449",
+        "durationMs": 10000,
+        "fitMode": "FIT",
+        "transition": { "type": "FADE", "durationMs": 600 }
+      }
+    ],
+    "playback": { "loop": true, "order": "SEQUENTIAL", "backgroundColor": "#000000" },
+    "audio": null
+  },
+  "assets": [
+    {
+      "assetId": "sha256-df2a4eae2fd972b6295b608dc3a7b4433b4c01aa23c55b4c245b5113af43c449",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 20,
+      "width": 1920,
+      "height": 1080
+    }
+  ],
+  "activation": "AFTER_CURRENT_ITEM"
+}

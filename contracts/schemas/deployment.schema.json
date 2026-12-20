@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://swiperapp.local/contracts/schemas/deployment.schema.json",
+  "title": "DeploymentSchemas",
+  "$defs": {
+    "assetId": { "type": "string", "pattern": "^sha256-[0-9a-f]{64}$" },
+    "assetMetadata": {
+      "type": "object",
+      "required": ["assetId", "mimeType", "sizeBytes", "width", "height"],
+      "properties": {
+        "assetId": { "$ref": "#/$defs/assetId" },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp"] },
+        "sizeBytes": { "type": "integer", "minimum": 1, "maximum": 31457280 },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "createRequest": {
+      "type": "object",
+      "required": ["clientDeploymentId", "playlist", "assets", "activation"],
+      "properties": {
+        "clientDeploymentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "playlist": { "$ref": "./playlist.schema.json" },
+        "assets": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": { "$ref": "#/$defs/assetMetadata" }
+        },
+        "activation": { "const": "AFTER_CURRENT_ITEM" }
+      }
+    },
+    "createResponse": {
+      "type": "object",
+      "required": ["deploymentId", "state", "missingAssets", "presentAssets", "requiredBytes", "expiresAt", "requestId"],
+      "properties": {
+        "deploymentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "state": { "type": "string", "enum": ["CREATED", "UPLOADING", "READY"] },
+        "missingAssets": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/assetId" } },
+        "presentAssets": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/assetId" } },
+        "requiredBytes": { "type": "integer", "minimum": 0 },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "assetUploadResponse": {
+      "type": "object",
+      "required": ["assetId", "state", "receivedBytes", "requestId"],
+      "properties": {
+        "assetId": { "$ref": "#/$defs/assetId" },
+        "state": { "const": "VERIFIED" },
+        "receivedBytes": { "type": "integer", "minimum": 1 },
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "statusResponse": {
+      "type": "object",
+      "required": ["deploymentId", "state", "assets", "missingAssets", "error", "requestId"],
+      "properties": {
+        "deploymentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "state": {
+          "type": "string",
+          "enum": ["CREATED", "UPLOADING", "READY", "COMMITTING", "COMMITTED", "FAILED", "CANCELLED"]
+        },
+        "assets": {
+          "type": "object",
+          "required": ["total", "verified", "receivedBytes", "totalBytes"],
+          "properties": {
+            "total": { "type": "integer", "minimum": 0, "maximum": 200 },
+            "verified": { "type": "integer", "minimum": 0, "maximum": 200 },
+            "receivedBytes": { "type": "integer", "minimum": 0 },
+            "totalBytes": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "missingAssets": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/assetId" } },
+        "error": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "./error.schema.json#/$defs/errorBody" }
+          ]
+        },
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "commitResponse": {
+      "type": "object",
+      "required": ["state", "playlistId", "revision", "activationState", "requestId"],
+      "properties": {
+        "state": { "const": "COMMITTED" },
+        "playlistId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "revision": { "type": "integer", "minimum": 1 },
+        "activationState": { "type": "string", "enum": ["PENDING_SAFE_POINT", "ACTIVE"] },
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "cancelResponse": {
+      "type": "object",
+      "required": ["state", "requestId"],
+      "properties": {
+        "state": { "const": "CANCELLED" },
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    }
+  }
+}

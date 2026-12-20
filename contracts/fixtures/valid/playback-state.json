@@ -1,0 +1,10 @@
+{
+  "state": "PLAYING",
+  "playlistId": "playlist-fixture-001",
+  "revision": 3,
+  "itemIndex": 0,
+  "itemId": "item-fixture-001",
+  "positionMs": 3120,
+  "lastError": null,
+  "requestId": "req-fixture-playback-state"
+}

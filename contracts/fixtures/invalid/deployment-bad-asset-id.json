@@ -1,0 +1,30 @@
+{
+  "clientDeploymentId": "client-deployment-invalid-asset",
+  "playlist": {
+    "schemaVersion": 1,
+    "playlistId": "playlist-invalid-asset",
+    "revision": 1,
+    "name": "Invalid asset",
+    "items": [
+      {
+        "itemId": "item-invalid-asset",
+        "assetId": "sha256-NOT-HEX",
+        "durationMs": 10000,
+        "fitMode": "FIT",
+        "transition": { "type": "NONE", "durationMs": 0 }
+      }
+    ],
+    "playback": { "loop": true, "order": "SEQUENTIAL", "backgroundColor": "#000000" },
+    "audio": null
+  },
+  "assets": [
+    {
+      "assetId": "sha256-NOT-HEX",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 20,
+      "width": 1920,
+      "height": 1080
+    }
+  ],
+  "activation": "AFTER_CURRENT_ITEM"
+}

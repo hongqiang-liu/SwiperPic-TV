@@ -1,0 +1,23 @@
+{
+  "algorithm": "SHA-256",
+  "vectors": [
+    {
+      "name": "empty",
+      "inputUtf8": "",
+      "inputHex": "",
+      "expectedHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "utf8-json",
+      "inputUtf8": "{\"name\":\"测试\",\"value\":1}",
+      "inputHex": "7b226e616d65223a22e6b58be8af95222c2276616c7565223a317d",
+      "expectedHex": "f628eb945e776616150f6f72a78534fef95cc432fd2c06248d60df2e89a74713"
+    },
+    {
+      "name": "fixture-asset",
+      "inputUtf8": "swiper-fixture-image",
+      "inputHex": "7377697065722d666978747572652d696d616765",
+      "expectedHex": "df2a4eae2fd972b6295b608dc3a7b4433b4c01aa23c55b4c245b5113af43c449"
+    }
+  ]
+}

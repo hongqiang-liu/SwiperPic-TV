@@ -1,0 +1,9 @@
+{
+  "deploymentId": "deployment-fixture-001",
+  "state": "UPLOADING",
+  "missingAssets": ["sha256-df2a4eae2fd972b6295b608dc3a7b4433b4c01aa23c55b4c245b5113af43c449"],
+  "presentAssets": [],
+  "requiredBytes": 20,
+  "expiresAt": "2026-09-05T10:00:00Z",
+  "requestId": "req-fixture-deployment-create"
+}

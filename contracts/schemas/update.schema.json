@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://swiperapp.local/contracts/schemas/update.schema.json",
+  "title": "UpdateManifest",
+  "type": "object",
+  "required": ["schemaVersion", "version", "tag", "publishedAt", "assets"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$"
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "^v[0-9A-Za-z][0-9A-Za-z._-]*$"
+    },
+    "publishedAt": { "type": "string", "format": "date-time" },
+    "notes": { "type": "string", "maxLength": 4000 },
+    "assets": {
+      "type": "object",
+      "required": ["tvAndroid", "controllerAndroid", "controllerWindows"],
+      "properties": {
+        "tvAndroid": { "$ref": "#/$defs/asset" },
+        "controllerAndroid": { "$ref": "#/$defs/asset" },
+        "controllerWindows": { "$ref": "#/$defs/asset" }
+      }
+    }
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "required": ["fileName", "sha256", "sizeBytes"],
+      "properties": {
+        "fileName": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.(apk|zip)$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "sizeBytes": { "type": "integer", "minimum": 1 },
+        "versionCode": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

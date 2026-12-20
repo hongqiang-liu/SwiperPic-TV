@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://swiperapp.local/contracts/schemas/pairing.schema.json",
+  "title": "PairingSchemas",
+  "$defs": {
+    "request": {
+      "type": "object",
+      "required": ["code", "controllerId", "controllerName", "clientNonce"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^[0-9]{6}$" },
+        "controllerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "controllerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "clientNonce": { "type": "string", "minLength": 24, "maxLength": 128 }
+      }
+    },
+    "response": {
+      "type": "object",
+      "required": ["deviceId", "accessSecret", "keyId", "protocolVersion", "requestId"],
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "accessSecret": { "type": "string", "minLength": 40, "maxLength": 128 },
+        "keyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "protocolVersion": { "const": 1 },
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    }
+  }
+}

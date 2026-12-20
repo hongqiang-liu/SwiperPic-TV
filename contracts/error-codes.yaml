@@ -1,0 +1,86 @@
+version: 1
+errors:
+  - code: INVALID_REQUEST
+    httpStatus: 400
+    retryable: false
+    meaning: Missing, malformed, or out-of-range request data.
+  - code: UNSUPPORTED_CAPABILITY
+    httpStatus: 400
+    retryable: false
+    meaning: Protocol, image format, transition, or configuration is unsupported.
+  - code: AUTH_INVALID
+    httpStatus: 401
+    retryable: false
+    meaning: Credential is unknown or revoked, or the HMAC signature is invalid.
+  - code: REQUEST_REPLAYED
+    httpStatus: 401
+    retryable: true
+    meaning: Counter or nonce was already accepted; retry with fresh authentication headers.
+  - code: PAIRING_DISABLED
+    httpStatus: 403
+    retryable: false
+    meaning: Pairing is disabled on the TV.
+  - code: PAIRING_CODE_INVALID
+    httpStatus: 403
+    retryable: true
+    meaning: Pairing code is incorrect and consumed one allowed attempt.
+  - code: PAIRING_CODE_EXPIRED
+    httpStatus: 408
+    retryable: true
+    meaning: Pairing code expired and must be regenerated on the TV.
+  - code: PAIRING_LOCKED
+    httpStatus: 429
+    retryable: true
+    meaning: Pairing attempts are temporarily locked; obey Retry-After.
+  - code: RESOURCE_NOT_FOUND
+    httpStatus: 404
+    retryable: false
+    meaning: Requested deployment or resource does not exist.
+  - code: IDEMPOTENCY_CONFLICT
+    httpStatus: 409
+    retryable: false
+    meaning: The idempotency key was previously used with different request content.
+  - code: DEPLOYMENT_NOT_READY
+    httpStatus: 409
+    retryable: true
+    meaning: The deployment still has missing or unverified assets.
+  - code: DEPLOYMENT_ALREADY_COMMITTED
+    httpStatus: 409
+    retryable: false
+    meaning: A committed deployment cannot be cancelled or changed.
+  - code: PLAYLIST_CHANGED
+    httpStatus: 409
+    retryable: false
+    meaning: expectedPlaylistId does not match the current playlist.
+  - code: PAYLOAD_TOO_LARGE
+    httpStatus: 413
+    retryable: false
+    meaning: JSON or binary request exceeds the endpoint limit.
+  - code: ASSET_TOO_LARGE
+    httpStatus: 413
+    retryable: false
+    meaning: Asset exceeds the device capability limit.
+  - code: ASSET_NOT_DECLARED
+    httpStatus: 422
+    retryable: false
+    meaning: Asset was not declared when the deployment was created.
+  - code: HASH_MISMATCH
+    httpStatus: 422
+    retryable: true
+    meaning: Byte count or computed SHA-256 does not match the declared asset.
+  - code: IMAGE_DECODE_FAILED
+    httpStatus: 422
+    retryable: false
+    meaning: MIME, image header, or minimum decode validation failed.
+  - code: INSUFFICIENT_STORAGE
+    httpStatus: 507
+    retryable: conditional
+    meaning: Required bytes plus the safety margin exceed available storage.
+  - code: DEVICE_BUSY
+    httpStatus: 503
+    retryable: true
+    meaning: A mutually exclusive commit or maintenance operation is active.
+  - code: INTERNAL_ERROR
+    httpStatus: 500
+    retryable: true
+    meaning: Unclassified server failure; response and logs must be redacted.

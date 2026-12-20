@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://swiperapp.local/contracts/schemas/hello.schema.json",
+  "title": "HelloResponse",
+  "type": "object",
+  "required": ["deviceId", "deviceName", "protocol", "pairingEnabled", "authRequired", "requestId"],
+  "properties": {
+    "deviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "deviceName": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "protocol": {
+      "type": "object",
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "integer", "minimum": 1 },
+        "max": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "pairingEnabled": { "type": "boolean" },
+    "authRequired": { "const": true },
+    "requestId": { "type": "string", "minLength": 1, "maxLength": 128 }
+  }
+}

@@ -1,0 +1,90 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+val releaseKeystorePath = System.getenv("SWIPERAPP_ANDROID_KEYSTORE_PATH")
+val releaseStorePassword = System.getenv("SWIPERAPP_ANDROID_STORE_PASSWORD")
+val releaseKeyAlias = System.getenv("SWIPERAPP_ANDROID_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("SWIPERAPP_ANDROID_KEY_PASSWORD")
+val releaseSigningValues =
+    listOf(
+        releaseKeystorePath,
+        releaseStorePassword,
+        releaseKeyAlias,
+        releaseKeyPassword,
+    )
+val releaseSigningValueCount = releaseSigningValues.count { !it.isNullOrBlank() }
+if (releaseSigningValueCount != 0 && releaseSigningValueCount != releaseSigningValues.size) {
+    throw GradleException("All SWIPERAPP_ANDROID_* signing variables must be provided together")
+}
+
+android {
+    namespace = "com.swiperapp.tv"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.swiperapp.tv"
+        minSdk = 19
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+
+        testInstrumentationRunner = "android.test.InstrumentationTestRunner"
+        buildConfigField("int", "PROTOCOL_MIN", "1")
+        buildConfigField("int", "PROTOCOL_MAX", "1")
+    }
+
+    val releaseSigningConfig =
+        if (releaseSigningValueCount == releaseSigningValues.size) {
+            signingConfigs.create("release") {
+                storeFile = file(requireNotNull(releaseKeystorePath))
+                storePassword = requireNotNull(releaseStorePassword)
+                keyAlias = requireNotNull(releaseKeyAlias)
+                keyPassword = requireNotNull(releaseKeyPassword)
+            }
+        } else {
+            null
+        }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            buildConfigField("boolean", "ENABLE_DIAGNOSTIC_LOGS", "true")
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            releaseSigningConfig?.let { signingConfig = it }
+            buildConfigField("boolean", "ENABLE_DIAGNOSTIC_LOGS", "false")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+        allWarningsAsErrors.set(true)
+    }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+}

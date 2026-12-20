@@ -1,0 +1,321 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing v-prefixed Git tag to rebuild or publish
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  validate:
+    name: Validate release source
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          fetch-depth: 0
+
+      - name: Require an existing safe v-prefixed tag
+        shell: bash
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+            echo "Release tag must start with v and contain only letters, numbers, dots, underscores, or hyphens: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}"
+
+      - name: Verify release tag matches application versions
+        shell: bash
+        run: |
+          version="${RELEASE_TAG#v}"
+          controller_version="$(
+            sed -n 's/^version: *\([0-9][^+ ]*\).*/\1/p' apps/controller/pubspec.yaml | head -n 1
+          )"
+          tv_version="$(
+            sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' apps/tv-android/app/build.gradle.kts | head -n 1
+          )"
+          if [[ "$controller_version" != "$version" || "$tv_version" != "$version" ]]; then
+            echo "Release tag version ($version) must match controller ($controller_version) and TV ($tv_version)." >&2
+            exit 1
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+
+      - name: Validate contracts and deterministic assets
+        run: |
+          python -m pip install -r tools/requirements.txt
+          python tools/verify_contracts.py
+          python tools/generate_test_assets.py --verify
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            apps/controller/android/**/*.gradle*
+            apps/controller/android/gradle/wrapper/gradle-wrapper.properties
+            apps/tv-android/**/*.gradle*
+            apps/tv-android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version-file: apps/controller/pubspec.yaml
+          channel: stable
+          cache: true
+
+      - name: Test Dart protocol package
+        working-directory: packages/swiper_protocol
+        run: |
+          dart pub get
+          dart format --output=none --set-exit-if-changed lib test tool
+          dart analyze
+          dart test
+
+      - name: Test Flutter controller
+        working-directory: apps/controller
+        run: |
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib test integration_test
+          flutter analyze
+          flutter test
+
+      - name: Test Android TV app
+        working-directory: apps/tv-android
+        run: |
+          chmod +x gradlew
+          ./gradlew testReleaseUnitTest lintRelease --no-daemon
+
+  android-packages:
+    name: Build Android packages
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      SWIPERAPP_ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
+      SWIPERAPP_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
+      SWIPERAPP_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            apps/controller/android/**/*.gradle*
+            apps/controller/android/gradle/wrapper/gradle-wrapper.properties
+            apps/tv-android/**/*.gradle*
+            apps/tv-android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version-file: apps/controller/pubspec.yaml
+          channel: stable
+          cache: true
+
+      - name: Restore stable Android signing key
+        env:
+          ANDROID_SIGNING_KEYSTORE_BASE64: ${{ secrets.ANDROID_SIGNING_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          if [[ -z "$ANDROID_SIGNING_KEYSTORE_BASE64" || \
+                -z "$SWIPERAPP_ANDROID_STORE_PASSWORD" || \
+                -z "$SWIPERAPP_ANDROID_KEY_ALIAS" || \
+                -z "$SWIPERAPP_ANDROID_KEY_PASSWORD" ]]; then
+            echo "Required Android signing secrets are missing." >&2
+            exit 1
+          fi
+          keystore_path="$RUNNER_TEMP/swiperapp-release.jks"
+          printf '%s' "$ANDROID_SIGNING_KEYSTORE_BASE64" | \
+            base64 --decode > "$keystore_path"
+          echo "SWIPERAPP_ANDROID_KEYSTORE_PATH=$keystore_path" >> "$GITHUB_ENV"
+          keytool -list \
+            -keystore "$keystore_path" \
+            -storepass "$SWIPERAPP_ANDROID_STORE_PASSWORD" \
+            -alias "$SWIPERAPP_ANDROID_KEY_ALIAS" >/dev/null
+
+      - name: Build Android controller APK
+        working-directory: apps/controller
+        run: |
+          flutter pub get
+          flutter build apk --release --target-platform android-arm,android-arm64 \
+            --dart-define=SWIPERAPP_VERSION="${RELEASE_TAG#v}"
+
+      - name: Build Android TV APK
+        working-directory: apps/tv-android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Stage Android packages
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp apps/controller/build/app/outputs/flutter-apk/app-release.apk \
+            "dist/SwiperApp-Controller-Android-${RELEASE_TAG}.apk"
+          cp apps/tv-android/app/build/outputs/apk/release/app-release.apk \
+            "dist/SwiperApp-TV-Android-${RELEASE_TAG}.apk"
+
+      - name: Verify Android package signatures
+        shell: bash
+        run: |
+          apk_signer="$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$apk_signer"
+          controller_apk="dist/SwiperApp-Controller-Android-${RELEASE_TAG}.apk"
+          tv_apk="dist/SwiperApp-TV-Android-${RELEASE_TAG}.apk"
+          "$apk_signer" verify --verbose "$controller_apk"
+          "$apk_signer" verify --verbose "$tv_apk"
+          controller_certificate="$(
+            "$apk_signer" verify --print-certs "$controller_apk" |
+              awk -F': ' '/certificate SHA-256 digest/ { print $2; exit }'
+          )"
+          tv_certificate="$(
+            "$apk_signer" verify --print-certs "$tv_apk" |
+              awk -F': ' '/certificate SHA-256 digest/ { print $2; exit }'
+          )"
+          if [[ -z "$controller_certificate" || \
+                "$controller_certificate" != "$tv_certificate" ]]; then
+            echo "Android packages were not signed with the same certificate." >&2
+            exit 1
+          fi
+
+      - name: Upload Android packages
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: release-android
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  windows-package:
+    name: Build Windows package
+    needs: validate
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version-file: apps/controller/pubspec.yaml
+          channel: stable
+          cache: true
+
+      - name: Build Windows controller
+        working-directory: apps/controller
+        run: |
+          flutter config --enable-windows-desktop
+          flutter pub get
+          flutter build windows --release --dart-define=SWIPERAPP_VERSION="${RELEASE_TAG#v}"
+
+      - name: Create portable Windows archive
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          $archive = "dist/SwiperApp-Controller-Windows-$env:RELEASE_TAG.zip"
+          Compress-Archive `
+            -Path "apps/controller/build/windows/x64/runner/Release/*" `
+            -DestinationPath $archive `
+            -CompressionLevel Optimal
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: release-windows
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub release
+    needs:
+      - android-packages
+      - windows-package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out release metadata
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Download release packages
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          pattern: release-*
+          path: release-files
+          merge-multiple: true
+
+      - name: Generate online update manifest
+        shell: bash
+        run: |
+          python3 tools/generate_update_manifest.py \
+            --directory release-files \
+            --version "${RELEASE_TAG#v}" \
+            --tag "$RELEASE_TAG" \
+            --notes-file .github/release-notes.md \
+            --output release-files/latest.json
+
+      - name: Create checksums
+        shell: bash
+        run: |
+          cd release-files
+          sha256sum ./* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" \
+              --title "SwiperApp $RELEASE_TAG" \
+              --notes "$(cat .github/release-notes.md)" \
+              --latest
+            gh release upload "$RELEASE_TAG" release-files/* --clobber
+          else
+            gh release create "$RELEASE_TAG" release-files/* \
+              --verify-tag \
+              --title "SwiperApp $RELEASE_TAG" \
+              --notes "$(cat .github/release-notes.md)" \
+              --latest
+          fi

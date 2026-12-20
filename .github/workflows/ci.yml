@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-android:
+    name: Contracts, tests, and Android builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+
+      - name: Install contract validator dependencies
+        run: python -m pip install -r tools/requirements.txt
+
+      - name: Validate contracts and deterministic assets
+        run: |
+          python tools/verify_contracts.py
+          python tools/generate_test_assets.py --verify
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            apps/controller/android/**/*.gradle*
+            apps/controller/android/gradle/wrapper/gradle-wrapper.properties
+            apps/tv-android/**/*.gradle*
+            apps/tv-android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version-file: apps/controller/pubspec.yaml
+          channel: stable
+          cache: true
+
+      - name: Check Dart protocol package
+        working-directory: packages/swiper_protocol
+        run: |
+          dart pub get
+          dart format --output=none --set-exit-if-changed lib test tool
+          dart analyze
+          dart test
+
+      - name: Check Flutter controller
+        working-directory: apps/controller
+        run: |
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib test integration_test
+          flutter analyze
+          flutter test
+          flutter build apk --release --target-platform android-arm,android-arm64
+
+      - name: Check Android TV app
+        working-directory: apps/tv-android
+        run: |
+          chmod +x gradlew
+          ./gradlew testReleaseUnitTest lintRelease assembleRelease --no-daemon
+
+      - name: Upload controller Android APK
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: ci-controller-android
+          path: apps/controller/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload TV Android APK
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: ci-tv-android
+          path: apps/tv-android/app/build/outputs/apk/release/app-release*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Check whitespace
+        run: git diff --check
+
+  windows:
+    name: Windows tests and build
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version-file: apps/controller/pubspec.yaml
+          channel: stable
+          cache: true
+
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Test Windows discovery and build controller
+        working-directory: apps/controller
+        run: |
+          flutter pub get
+          flutter test test/windows_controller_platform_test.dart
+          flutter build windows --release
+
+      - name: Create portable Windows archive
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Compress-Archive `
+            -Path "apps/controller/build/windows/x64/runner/Release/*" `
+            -DestinationPath "dist/SwiperApp-Controller-Windows-ci.zip" `
+            -CompressionLevel Optimal
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: ci-controller-windows
+          path: dist/SwiperApp-Controller-Windows-ci.zip
+          if-no-files-found: error
+          retention-days: 7

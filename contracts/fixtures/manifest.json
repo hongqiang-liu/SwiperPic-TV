@@ -1,0 +1,22 @@
+{
+  "fixtureVersion": 1,
+  "cases": [
+    { "path": "valid/hello.json", "schema": "../schemas/hello.schema.json", "valid": true },
+    { "path": "valid/device.json", "schema": "../schemas/device.schema.json", "valid": true },
+    { "path": "valid/pair-request.json", "schema": "../schemas/pairing.schema.json#/$defs/request", "valid": true },
+    { "path": "valid/pair-response.json", "schema": "../schemas/pairing.schema.json#/$defs/response", "valid": true },
+    { "path": "valid/playlist.json", "schema": "../schemas/playlist.schema.json", "valid": true },
+    { "path": "valid/deployment-create-request.json", "schema": "../schemas/deployment.schema.json#/$defs/createRequest", "valid": true },
+    { "path": "valid/deployment-create-response.json", "schema": "../schemas/deployment.schema.json#/$defs/createResponse", "valid": true },
+    { "path": "valid/deployment-status.json", "schema": "../schemas/deployment.schema.json#/$defs/statusResponse", "valid": true },
+    { "path": "valid/playback-state.json", "schema": "../schemas/playback.schema.json#/$defs/stateResponse", "valid": true },
+    { "path": "valid/playback-command.json", "schema": "../schemas/playback.schema.json#/$defs/commandRequest", "valid": true },
+    { "path": "valid/error.json", "schema": "../schemas/error.schema.json", "valid": true },
+    { "path": "valid/update-manifest.json", "schema": "../schemas/update.schema.json", "valid": true },
+    { "path": "forward-compatible/hello-unknown-fields.json", "schema": "../schemas/hello.schema.json", "valid": true },
+    { "path": "invalid/hello-missing-device-id.json", "schema": "../schemas/hello.schema.json", "valid": false, "expectedError": "INVALID_REQUEST" },
+    { "path": "invalid/playlist-unknown-transition.json", "schema": "../schemas/playlist.schema.json", "valid": false, "expectedError": "UNSUPPORTED_CAPABILITY" },
+    { "path": "invalid/deployment-bad-asset-id.json", "schema": "../schemas/deployment.schema.json#/$defs/createRequest", "valid": false, "expectedError": "INVALID_REQUEST" },
+    { "path": "invalid/update-manifest-bad-sha.json", "schema": "../schemas/update.schema.json", "valid": false, "expectedError": "INVALID_REQUEST" }
+  ]
+}

@@ -1,0 +1,471 @@
+openapi: 3.1.0
+info:
+  title: SwiperApp LAN API
+  version: 1.0.0
+  description: >-
+    Protocol v1 used by Flutter controllers and Android TV receivers on the same
+    local network. All operations use HTTPS. Except for hello and pair, requests
+    are authenticated with certificate pinning and the Swiper HMAC headers.
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+servers:
+  - url: https://{tvHost}:{tvPort}/v1
+    variables:
+      tvHost:
+        default: 192.168.1.20
+      tvPort:
+        default: "39821"
+tags:
+  - name: Discovery
+  - name: Pairing
+  - name: Device
+  - name: Deployment
+  - name: Playback
+paths:
+  /hello:
+    get:
+      tags: [Discovery]
+      operationId: getHello
+      summary: Probe a TV without controller authentication
+      security: []
+      responses:
+        "200":
+          description: Public device identity and supported protocol range
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/hello.schema.json
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /pair:
+    post:
+      tags: [Pairing]
+      operationId: pairController
+      summary: Exchange a valid six-digit code for a controller secret
+      description: >-
+        The TLS certificate fingerprint must already have been obtained from the
+        TV display and pinned. accessSecret is returned exactly once.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/pairing.schema.json#/$defs/request
+      responses:
+        "200":
+          description: Controller paired
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/pairing.schema.json#/$defs/response
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "403":
+          $ref: "#/components/responses/PairingRejected"
+        "408":
+          $ref: "#/components/responses/PairingExpired"
+        "429":
+          $ref: "#/components/responses/PairingLocked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /device:
+    get:
+      tags: [Device]
+      operationId: getDevice
+      summary: Read authenticated device capabilities and current playlist
+      parameters:
+        - $ref: "#/components/parameters/KeyId"
+        - $ref: "#/components/parameters/Counter"
+        - $ref: "#/components/parameters/Nonce"
+        - $ref: "#/components/parameters/ContentSha256"
+        - $ref: "#/components/parameters/Authorization"
+      responses:
+        "200":
+          description: Device details
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/device.schema.json
+        "401":
+          $ref: "#/components/responses/AuthError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /deployments:
+    post:
+      tags: [Deployment]
+      operationId: createDeployment
+      summary: Validate a playlist and create or resume an upload transaction
+      parameters:
+        - $ref: "#/components/parameters/KeyId"
+        - $ref: "#/components/parameters/Counter"
+        - $ref: "#/components/parameters/Nonce"
+        - $ref: "#/components/parameters/ContentSha256"
+        - $ref: "#/components/parameters/Authorization"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/deployment.schema.json#/$defs/createRequest
+      responses:
+        "200":
+          description: An existing idempotent deployment
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/deployment.schema.json#/$defs/createResponse
+        "201":
+          description: Deployment created
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/deployment.schema.json#/$defs/createResponse
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/AuthError"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "507":
+          $ref: "#/components/responses/InsufficientStorage"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /deployments/{deploymentId}:
+    parameters:
+      - $ref: "#/components/parameters/DeploymentId"
+    get:
+      tags: [Deployment]
+      operationId: getDeployment
+      summary: Read deployment progress and missing assets
+      parameters:
+        - $ref: "#/components/parameters/KeyId"
+        - $ref: "#/components/parameters/Counter"
+        - $ref: "#/components/parameters/Nonce"
+        - $ref: "#/components/parameters/ContentSha256"
+        - $ref: "#/components/parameters/Authorization"
+      responses:
+        "200":
+          description: Deployment state
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/deployment.schema.json#/$defs/statusResponse
+        "401":
+          $ref: "#/components/responses/AuthError"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      tags: [Deployment]
+      operationId: cancelDeployment
+      summary: Cancel an uncommitted deployment idempotently
+      parameters:
+        - $ref: "#/components/parameters/KeyId"
+        - $ref: "#/components/parameters/Counter"
+        - $ref: "#/components/parameters/Nonce"
+        - $ref: "#/components/parameters/ContentSha256"
+        - $ref: "#/components/parameters/Authorization"
+      responses:
+        "200":
+          description: Deployment cancelled or already cancelled
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/deployment.schema.json#/$defs/cancelResponse
+        "401":
+          $ref: "#/components/responses/AuthError"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /deployments/{deploymentId}/assets/{assetId}:
+    put:
+      tags: [Deployment]
+      operationId: uploadDeploymentAsset
+      summary: Stream one declared asset into deployment staging
+      parameters:
+        - $ref: "#/components/parameters/DeploymentId"
+        - $ref: "#/components/parameters/AssetId"
+        - $ref: "#/components/parameters/KeyId"
+        - $ref: "#/components/parameters/Counter"
+        - $ref: "#/components/parameters/Nonce"
+        - $ref: "#/components/parameters/ContentSha256"
+        - $ref: "#/components/parameters/Authorization"
+        - $ref: "#/components/parameters/AssetMime"
+        - $ref: "#/components/parameters/ContentLength"
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              contentMediaType: application/octet-stream
+              contentEncoding: binary
+      responses:
+        "200":
+          description: Asset verified, including an already verified duplicate
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/deployment.schema.json#/$defs/assetUploadResponse
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/AuthError"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/UnprocessableAsset"
+        "507":
+          $ref: "#/components/responses/InsufficientStorage"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /deployments/{deploymentId}/commit:
+    post:
+      tags: [Deployment]
+      operationId: commitDeployment
+      summary: Atomically make a complete deployment the current playlist
+      parameters:
+        - $ref: "#/components/parameters/DeploymentId"
+        - $ref: "#/components/parameters/KeyId"
+        - $ref: "#/components/parameters/Counter"
+        - $ref: "#/components/parameters/Nonce"
+        - $ref: "#/components/parameters/ContentSha256"
+        - $ref: "#/components/parameters/Authorization"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Deployment committed, including an idempotent repeat
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/deployment.schema.json#/$defs/commitResponse
+        "401":
+          $ref: "#/components/responses/AuthError"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/DeviceBusy"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /playback:
+    get:
+      tags: [Playback]
+      operationId: getPlayback
+      summary: Read the current playback state
+      parameters:
+        - $ref: "#/components/parameters/KeyId"
+        - $ref: "#/components/parameters/Counter"
+        - $ref: "#/components/parameters/Nonce"
+        - $ref: "#/components/parameters/ContentSha256"
+        - $ref: "#/components/parameters/Authorization"
+      responses:
+        "200":
+          description: Current playback state
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/playback.schema.json#/$defs/stateResponse
+        "401":
+          $ref: "#/components/responses/AuthError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /playback/commands:
+    post:
+      tags: [Playback]
+      operationId: sendPlaybackCommand
+      summary: Send one idempotent playback command
+      parameters:
+        - $ref: "#/components/parameters/KeyId"
+        - $ref: "#/components/parameters/Counter"
+        - $ref: "#/components/parameters/Nonce"
+        - $ref: "#/components/parameters/ContentSha256"
+        - $ref: "#/components/parameters/Authorization"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/playback.schema.json#/$defs/commandRequest
+      responses:
+        "200":
+          description: State after applying the command
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/playback.schema.json#/$defs/stateResponse
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/AuthError"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  parameters:
+    DeploymentId:
+      name: deploymentId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    AssetId:
+      name: assetId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^sha256-[0-9a-f]{64}$
+    KeyId:
+      name: X-Swiper-Key-Id
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    Counter:
+      name: X-Swiper-Counter
+      in: header
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    Nonce:
+      name: X-Swiper-Nonce
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 20
+        maxLength: 64
+    ContentSha256:
+      name: X-Content-SHA256
+      in: header
+      required: true
+      description: Lowercase SHA-256 hex digest of the exact request bytes, including the empty body.
+      schema:
+        type: string
+        pattern: ^[0-9a-f]{64}$
+    Authorization:
+      name: Authorization
+      in: header
+      required: true
+      schema:
+        type: string
+        pattern: ^Swiper-HMAC-SHA256 [A-Za-z0-9+/]+={0,2}$
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 16
+        maxLength: 128
+    AssetMime:
+      name: X-Asset-Mime
+      in: header
+      required: true
+      schema:
+        type: string
+        enum: [image/jpeg, image/png, image/webp]
+    ContentLength:
+      name: Content-Length
+      in: header
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 31457280
+  responses:
+    InvalidRequest:
+      description: Invalid fields, JSON, playlist structure, or unsupported capability
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/error.schema.json
+    AuthError:
+      description: Invalid/revoked credential, bad signature, counter, or nonce replay
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/error.schema.json
+    PairingRejected:
+      description: Pairing disabled or code invalid
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/error.schema.json
+    PairingExpired:
+      description: Pairing code expired
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/error.schema.json
+    PairingLocked:
+      description: Pairing attempts temporarily locked
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/error.schema.json
+    NotFound:
+      description: Deployment or declared asset not found
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/error.schema.json
+    Conflict:
+      description: Idempotency, state, or expected playlist conflict
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/error.schema.json
+    PayloadTooLarge:
+      description: Request or asset exceeds a declared limit
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/error.schema.json
+    UnprocessableAsset:
+      description: Asset hash, MIME, image header, or decode validation failed
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/error.schema.json
+    InsufficientStorage:
+      description: Storage budget unavailable
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/error.schema.json
+    DeviceBusy:
+      description: Commit or maintenance mutex is held
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/error.schema.json
+    InternalError:
+      description: Unclassified server failure with no secret details
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/error.schema.json

@@ -1,0 +1,56 @@
+# Flutter and Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# Android and Gradle
+.gradle/
+.kotlin/
+local.properties
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+*.jks
+*.keystore
+
+# Windows native build output
+out/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+*.sln.user
+*.vcxproj.user
+
+# IDE and operating-system files
+.idea/
+*.iml
+.vscode/
+.vs/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+*.pem
+secrets/
+
+# Local test data and user-selected media
+local-data/
+user-data/
+test-output/
+*.log

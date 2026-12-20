@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.1",
+  "tag": "v0.1.1",
+  "publishedAt": "2026-12-20T08:00:00Z",
+  "assets": {
+    "tvAndroid": {
+      "fileName": "SwiperApp-TV-Android-v0.1.1.apk",
+      "sha256": "not-a-sha256",
+      "sizeBytes": 1234567
+    },
+    "controllerAndroid": {
+      "fileName": "SwiperApp-Controller-Android-v0.1.1.apk",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "sizeBytes": 2345678
+    },
+    "controllerWindows": {
+      "fileName": "SwiperApp-Controller-Windows-v0.1.1.zip",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "sizeBytes": 3456789
+    }
+  }
+}

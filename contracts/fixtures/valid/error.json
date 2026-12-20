@@ -1,0 +1,9 @@
+{
+  "requestId": "req-fixture-error",
+  "error": {
+    "code": "INSUFFICIENT_STORAGE",
+    "message": "Available storage is insufficient",
+    "retryable": false,
+    "details": { "requiredBytes": 524288000, "availableBytes": 104857600 }
+  }
+}

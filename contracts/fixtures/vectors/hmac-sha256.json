@@ -1,0 +1,18 @@
+{
+  "algorithm": "HMAC-SHA256",
+  "secretBase64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  "request": {
+    "method": "POST",
+    "pathWithUnsortedQuery": "/v1/deployments?z=last&alpha=first",
+    "pathWithSortedQuery": "/v1/deployments?alpha=first&z=last",
+    "keyId": "key-test-001",
+    "counter": 1042,
+    "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+    "bodyUtf8": "{\"name\":\"测试\",\"value\":1}",
+    "bodyHex": "7b226e616d65223a22e6b58be8af95222c2276616c7565223a317d",
+    "contentSha256": "f628eb945e776616150f6f72a78534fef95cc432fd2c06248d60df2e89a74713"
+  },
+  "canonicalString": "POST\n/v1/deployments?alpha=first&z=last\nkey-test-001\n1042\nAAECAwQFBgcICQoLDA0ODw==\nf628eb945e776616150f6f72a78534fef95cc432fd2c06248d60df2e89a74713",
+  "canonicalUtf8Hex": "504f53540a2f76312f6465706c6f796d656e74733f616c7068613d6669727374267a3d6c6173740a6b65792d746573742d3030310a313034320a41414543417751464267634943516f4c4441304f44773d3d0a66363238656239343565373736363136313530663666373261373835333466656639356363343332666432633036323438643630646632653839613734373133",
+  "expectedSignatureBase64": "4OdJLi9xgTUKuTu797DCbRLw/JUoNDwcv73vQ89Up6c="
+}

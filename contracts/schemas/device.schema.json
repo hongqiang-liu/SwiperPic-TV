@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://swiperapp.local/contracts/schemas/device.schema.json",
+  "title": "DeviceResponse",
+  "type": "object",
+  "required": ["deviceId", "deviceName", "appVersion", "androidApi", "screen", "storage", "capabilities", "currentPlaylist", "requestId"],
+  "properties": {
+    "deviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "deviceName": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "appVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "androidApi": { "type": "integer", "minimum": 19 },
+    "screen": {
+      "type": "object",
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "required": ["availableBytes"],
+      "properties": {
+        "availableBytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "required": ["imageMimeTypes", "transitions", "maxItems", "maxAssetBytes", "audio"],
+      "properties": {
+        "imageMimeTypes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp"] }
+        },
+        "transitions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["NONE", "FADE", "SLIDE_LEFT", "SLIDE_RIGHT", "KEN_BURNS"]
+          }
+        },
+        "maxItems": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "maxAssetBytes": { "type": "integer", "minimum": 1 },
+        "audio": { "const": false }
+      }
+    },
+    "currentPlaylist": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["playlistId", "revision", "name"],
+          "properties": {
+            "playlistId": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "revision": { "type": "integer", "minimum": 1 },
+            "name": { "type": "string", "minLength": 1, "maxLength": 120 }
+          }
+        }
+      ]
+    },
+    "requestId": { "type": "string", "minLength": 1, "maxLength": 128 }
+  }
+}

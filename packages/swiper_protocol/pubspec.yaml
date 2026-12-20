@@ -1,0 +1,14 @@
+name: swiper_protocol
+description: Protocol v1 models, canonical signing, and contract fixtures for SwiperApp.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.11.4 <4.0.0"
+
+dependencies:
+  crypto: 3.0.7
+
+dev_dependencies:
+  lints: 6.1.0
+  test: 1.31.0

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://swiperapp.local/contracts/schemas/playback.schema.json",
+  "title": "PlaybackSchemas",
+  "$defs": {
+    "stateResponse": {
+      "type": "object",
+      "required": ["state", "playlistId", "revision", "itemIndex", "itemId", "positionMs", "lastError", "requestId"],
+      "properties": {
+        "state": { "type": "string", "enum": ["EMPTY", "LOADING", "PLAYING", "PAUSED", "ERROR"] },
+        "playlistId": { "type": ["string", "null"], "maxLength": 128 },
+        "revision": { "type": ["integer", "null"], "minimum": 1 },
+        "itemIndex": { "type": ["integer", "null"], "minimum": 0 },
+        "itemId": { "type": ["string", "null"], "maxLength": 128 },
+        "positionMs": { "type": "integer", "minimum": 0 },
+        "lastError": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "./error.schema.json#/$defs/errorBody" }
+          ]
+        },
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "commandRequest": {
+      "type": "object",
+      "required": ["command", "expectedPlaylistId"],
+      "properties": {
+        "command": { "type": "string", "enum": ["PLAY", "PAUSE", "NEXT", "PREVIOUS", "RESTART"] },
+        "expectedPlaylistId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    }
+  }
+}
